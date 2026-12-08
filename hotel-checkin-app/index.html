@@ -1,46 +1,55 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Service NSW" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#121212" />
-  <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Service NSW">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#121212">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <title>Service NSW</title>
+
   <style>
     :root { color-scheme: dark; }
+
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
+      overflow: hidden;
       background: #121212;
       font-family: Arial, sans-serif;
-      overflow: hidden;
     }
+
     body {
-      padding-top: env(safe-area-inset-top);
-      padding-bottom: env(safe-area-inset-bottom);
-      padding-left: env(safe-area-inset-left);
-      padding-right: env(safe-area-inset-right);
+      box-sizing: border-box;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+               env(safe-area-inset-bottom) env(safe-area-inset-left);
     }
+
     .app-content {
-      position: relative;
-      width: 100%;
       height: 100%;
       overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      -ms-overflow-style: none;
       scrollbar-width: none;
-      scroll-behavior: smooth;
     }
-    .app-content::-webkit-scrollbar { display: none; }
-    .section { width: 100%; flex-shrink: 0; }
-    .background-image { width: 100%; height: auto; object-fit: cover; display: block; }
+
+    .app-content::-webkit-scrollbar,
+    .transition-container::-webkit-scrollbar {
+      display: none;
+    }
+
+    .section { width: 100%; }
+
+    .background-image,
+    .transition-image {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
     .sticky-navbar-top {
       position: fixed;
       top: env(safe-area-inset-top);
@@ -49,88 +58,150 @@
       z-index: 10;
       pointer-events: none;
     }
-    .transition-container {
-      position: fixed;
-      top: 0; left: 100%;
-      width: 100%; height: 100%;
-      overflow-y: auto;
-      z-index: 100;
-      background-color: #121212;
-      transition: left 0.5s ease;
-    }
-    .transition-container::-webkit-scrollbar { display: none; }
-    .transition-image { width: 100%; height: auto; display: block; }
-    .hidden-trigger {
-      position: fixed;
-      top: calc(env(safe-area-inset-top) + 10px);
-      left: 10px;
-      width: 40px;
-      height: 40px;
-      background-color: transparent;
-      z-index: 101;
-      cursor: pointer;
-    }
+
     .number-nav {
       position: fixed;
       top: calc(env(safe-area-inset-top) + 60px);
       right: 10px;
-      z-index: 102;
+      z-index: 20;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-    .number-nav button {
-      width: 40px;
-      height: 40px;
+
+    .number-nav button,
+    .back-button {
+      min-width: 44px;
+      min-height: 44px;
+      border: 1px solid #444;
       border-radius: 10px;
-      border: 1px solid #2a2a2a;
       background: #1c1c1c;
       color: #fff;
       font-weight: 600;
       cursor: pointer;
-      backdrop-filter: blur(6px);
     }
-    .number-nav button:active { transform: scale(0.98); }
+
+    .transition-container {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      overflow-y: auto;
+      background: #121212;
+      visibility: hidden;
+      transform: translateX(100%);
+      transition: transform 0.5s ease, visibility 0.5s;
+    }
+
+    .transition-container.is-open {
+      visibility: visible;
+      transform: translateX(0);
+    }
+
+    .overlay-bar {
+      position: sticky;
+      top: 0;
+      padding: calc(env(safe-area-inset-top) + 8px) 10px 8px;
+      background: #121212;
+    }
+
+    .back-button { padding: 0 14px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .transition-container { transition: none; }
+    }
   </style>
 </head>
+
 <body>
-  <div class="hidden-trigger" onclick="hideTransitionImage()" aria-label="Close overlay"></div>
-  <img src="https://i.ibb.co/2q26skg/Frame-3.png" alt="Top bar" class="sticky-navbar-top" />
-  <div class="number-nav" aria-label="Quick navigation">
-    <button onclick="showTransitionImage()">1</button>
-    <button onclick="scrollToSection(2)">2</button>
-  </div>
-  <div class="app-content" id="content">
-    <div class="section" id="s1" onclick="showTransitionImage()">
-      <img src="https://i.ibb.co/jZbkwmn/Frame-10.png" alt="First Section" class="background-image" loading="lazy" />
-    </div>
-    <div class="section" id="s2">
-      <img src="https://i.ibb.co/1QbssJv/Iphone-13-pro-max-4-3-1.png" alt="Second Section" class="background-image" loading="lazy" />
+  <div id="main-screen">
+    <img
+      src="https://i.ibb.co/2q26skg/Frame-3.png"
+      alt="Top bar"
+      class="sticky-navbar-top"
+    >
+
+    <nav class="number-nav" aria-label="Quick navigation">
+      <button type="button" onclick="showTransitionImage(this)" aria-label="Open temporary image">1</button>
+      <button type="button" onclick="scrollToSection(2)" aria-label="Scroll to second section">2</button>
+    </nav>
+
+    <div class="app-content" id="content" style="position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); height: auto;">
+      <!-- First section: tapping this picture also opens the placeholder -->
+      <div class="section" id="s1">
+        <button type="button" onclick="showTransitionImage(this)"
+                style="display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer;">
+          <img
+            src="https://i.ibb.co/SwX9W9f1/693c7cd4-b556-489c-b3a1-d02014a76b33.jpg"
+            alt="Open temporary image"
+            class="background-image"
+          >
+        </button>
+      </div>
+
+      <!-- Second section: button 2 scrolls here -->
+      <div class="section" id="s2">
+        <img
+          src="https://i.ibb.co/1QbssJv/Iphone-13-pro-max-4-3-1.png"
+          alt="Second section"
+          class="background-image"
+          loading="lazy"
+        >
+      </div>
     </div>
   </div>
 
-  <!-- Image displayed after tapping button 1 -->
-  <div class="transition-container" id="transitionContainer" role="dialog" aria-modal="true">
-    <a href="https://ibb.co/LDzGB3hZ" target="_blank" rel="noopener">
-      <img src="https://i.ibb.co/SDXLHz73/Ryan-Silver-1.png" alt="Ryan-Silver-1" class="transition-image" />
-    </a>
+  <div id="transitionContainer" class="transition-container"
+       role="dialog" aria-modal="true" aria-label="Image viewer" inert>
+    <header class="overlay-bar">
+      <button type="button" id="close-overlay" class="back-button"
+              onclick="hideTransitionImage()">← Back</button>
+    </header>
+
+    <!-- TEMPORARY IMAGE: replace this src when you have the next picture -->
+    <img
+      src="https://placehold.co/900x1200/222222/ffffff/png?text=Temporary+Photo"
+      alt="Temporary photo placeholder"
+      class="transition-image"
+    >
   </div>
 
   <script>
+    const mainScreen = document.getElementById('main-screen');
+    const viewer = document.getElementById('transitionContainer');
+    const closeButton = document.getElementById('close-overlay');
+    let openingButton;
+
+    function showTransitionImage(button) {
+      openingButton = button;
+      viewer.scrollTop = 0;
+      viewer.inert = false;
+      viewer.classList.add('is-open');
+      closeButton.focus();
+      mainScreen.inert = true;
+    }
+
+    function hideTransitionImage() {
+      mainScreen.inert = false;
+      viewer.inert = true;
+      viewer.classList.remove('is-open');
+      openingButton?.focus();
+    }
+
+    function scrollToSection(number) {
+      const section = document.getElementById('s' + number);
+      section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !viewer.inert) {
+        hideTransitionImage();
+      }
+    });
+
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./service-worker.js').catch(console.error);
       });
-    }
-    function showTransitionImage() {
-      document.getElementById('transitionContainer').style.left = '0';
-    }
-    function hideTransitionImage() {
-      document.getElementById('transitionContainer').style.left = '100%';
-    }
-    function scrollToSection(n) {
-      const el = document.getElementById('s' + n);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   </script>
 </body>
